@@ -1,0 +1,15 @@
+[0504/232257.120:WARNING:net\dns\dns_config_service_win.cc:605] Failed to read DnsConfig.
+[0504/232302.174:WARNING:net\dns\dns_config_service_win.cc:605] Failed to read DnsConfig.
+[0504/232312.187:WARNING:net\dns\dns_config_service_win.cc:605] Failed to read DnsConfig.
+[0504/232332.205:WARNING:net\dns\dns_config_service_win.cc:605] Failed to read DnsConfig.
+[0504/232458.070:WARNING:net\dns\dns_config_service_win.cc:605] Failed to read DnsConfig.
+[0504/232458.110:WARNING:net\dns\dns_config_service_win.cc:605] Failed to read DnsConfig.
+[0504/232502.227:WARNING:net\dns\dns_config_service_win.cc:605] Failed to read DnsConfig.
+[0504/232502.250:WARNING:net\dns\dns_config_service_win.cc:605] Failed to read DnsConfig.
+[0505/134226.061:WARNING:net\dns\dns_config_service_win.cc:605] Failed to read DnsConfig.
+[0505/134227.671:WARNING:net\dns\dns_config_service_win.cc:605] Failed to read DnsConfig.
+[0505/134228.048:WARNING:net\dns\dns_config_service_win.cc:605] Failed to read DnsConfig.
+[0505/192612.104:WARNING:net\dns\dns_config_service_win.cc:605] Failed to read DnsConfig.
+[0521/102418.763:ERROR:ui\gl\direct_composition_support.cc:615] AMD VideoProcessorGetOutputExtension failed: Unspecified error (0x80004005)
+[0522/103231.178:ERROR:ui\gl\direct_composition_support.cc:612] AMD VideoProcessorGetOutputExtension failed: Unspecified error (0x80004005)
+[0527/115940.078:ERROR:ui\gl\direct_composition_support.cc:612] AMD VideoProcessorGetOutputExtension failed: Unspecified error (0x80004005)
