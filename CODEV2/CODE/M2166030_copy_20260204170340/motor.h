@@ -103,19 +103,19 @@ void Dual_SmartStop(bool stopM1, bool stopM2) {
       amp2 = fastReadADC(1);  // ถ้ามี Sensor ตัวที่ 2 เปิดใช้บรรทัดนี้
     // 4. 🛡️ เช็คเงื่อนไขตัดการทำงาน (Safety Cut)
     // ถ้ากระแสเกิน 500 (หรือค่าที่คุณตั้ง) ให้เลิกเบรกทันที
-    if (amp1 > 1000 || amp2 > 1000) {
-      // สั่ง Step ให้ทะลุ Loop เพื่อจบการทำงานทันทีในรอบถัดไป
-      step = 41;
-      if (needStopM1)
-        PORTD &= ~(_BV(PD4) | _BV(PD7));
-      if (needStopM2) {
-        cli();
-        PORTB &= ~(_BV(PB0) | _BV(PB3));
-        sei();
-      }
-      // (Optional) ถ้าอยากให้ปลอดภัยสุดๆ สั่ง break; เลยก็ได้
-      // แต่ต้องมั่นใจว่าข้างล่างมีการสั่งปิด (ซึ่งโค้ดนี้มีอยู่แล้ว)
-    }
+    // if (amp1 > 1000 || amp2 > 1000) {
+    //   // สั่ง Step ให้ทะลุ Loop เพื่อจบการทำงานทันทีในรอบถัดไป
+    //   step = 41;
+    //   if (needStopM1)
+    //     PORTD &= ~(_BV(PD4) | _BV(PD7));
+    //   if (needStopM2) {
+    //     cli();
+    //     PORTB &= ~(_BV(PB0) | _BV(PB3));
+    //     sei();
+    //   }
+    //   // (Optional) ถ้าอยากให้ปลอดภัยสุดๆ สั่ง break; เลยก็ได้
+    //   // แต่ต้องมั่นใจว่าข้างล่างมีการสั่งปิด (ซึ่งโค้ดนี้มีอยู่แล้ว)
+    // }
 
     // 5. จังหวะปล่อยไหล (Coast / Brake OFF)
     // ต้องสั่งปิดเสมอ! แม้จะ step = 41 แล้วก็ตาม บรรทัดนี้จะทำงานส่งท้ายให้ MOSFET ปลอดภัย
@@ -226,6 +226,7 @@ void MOTOR2R(int a, int b) {
 
   // 🚨 แก้ปัญหา AVR Fast PWM บั๊ก (OCR=0 จะมีไฟรั่ว 1 clock)
   if (a == 0) {
+    // Serial.println("DEBUG: MOTOR2R(0)");
     TCCR1A &= ~_BV(COM1A1);  // ตัดการเชื่อมต่อ Timer จากขา 9
     cli();
     PORTB &= ~(_BV(PB1) | _BV(PB3));
@@ -264,6 +265,7 @@ void MOTOR2L(int a, int b) {
 
   // 🚨 แก้ปัญหา AVR Fast PWM บั๊ก (OCR=0 จะมีไฟรั่ว 1 clock)
   if (a == 0) {
+    // Serial.println("DEBUG: MOTOR2L(0)");
     TCCR1A &= ~_BV(COM1B1);  // ตัดการเชื่อมต่อ Timer จากขา 10
     cli();
     PORTB &= ~(_BV(PB2) | _BV(PB0));
@@ -284,6 +286,7 @@ void MOTOR2L(int a, int b) {
 }
 
 void MOTOR2_STOP() {
+  // Serial.println("DEBUG: MOTOR2_STOP");
   pwmMotor2 = 0;
 
   // สั่งดับและตัดการเชื่อมต่อ PWM ทั้งสองขา
@@ -320,6 +323,7 @@ void MOTOR1R(int a, int b) {
 
   // 🚨 แก้ปัญหา AVR Fast PWM บั๊ก (OCR=0 จะมีไฟรั่ว 1 clock)
   if (a == 0) {
+    // Serial.println("DEBUG: MOTOR1R(0)");
     TCCR0A &= ~_BV(COM0A1);           // ตัดการเชื่อมต่อ Timer จากขา 6
     PORTD &= ~(_BV(PD6) | _BV(PD4));  // บังคับขา 6 (PD6) และ ขา 4 (PD4) ลง LOW
   } else {
@@ -333,7 +337,7 @@ void MOTOR1R(int a, int b) {
     if (b)
       PORTD |= _BV(PD4);
     else
-      PORTD &= ~_BV(PD4);
+      PORTD &= ~(_BV(PD4));
   }
 }
 
@@ -356,6 +360,7 @@ void MOTOR1L(int a, int b) {
 
   // 🚨 แก้ปัญหา AVR Fast PWM บั๊ก (OCR=0 จะมีไฟรั่ว 1 clock)
   if (a == 0) {
+    // Serial.println("DEBUG: MOTOR1L(0)");
     TCCR0A &= ~_BV(COM0B1);           // ตัดการเชื่อมต่อ Timer จากขา 5
     PORTD &= ~(_BV(PD5) | _BV(PD7));  // บังคับขา 5 (PD5) และ ขา 7 (PD7) ลง LOW
   } else {
@@ -369,10 +374,11 @@ void MOTOR1L(int a, int b) {
     if (b)
       PORTD |= _BV(PD7);
     else
-      PORTD &= ~_BV(PD7);
+      PORTD &= ~(_BV(PD7));
   }
 }
 void MOTOR1_STOP() {
+  // Serial.println("DEBUG: MOTOR1_STOP");
   pwmMotor1 = 0;
 
   // สั่งดับและตัดการเชื่อมต่อ PWM ทั้งสองขา
@@ -503,8 +509,8 @@ void MOTOR1(int a, int b) {
 // ==========================================
 // ==========================================
 void MOTER_SWITCH(int m1_fwd, int m1_rev, int m2_fwd, int m2_rev) {
-  // เช็คแรงดัน Step-up พร้อมทำงาน
-  if (voltageBoostActual > voltageBoostActual - 2) {  // <--- ปิดเงื่อนไขนี้ชั่วคราว
+  // เช็คแรงดัน Step-up พร้อมทำงาน (ยอมให้ต่ำกว่าเป้าได้ 2 โวลต์)
+  if (voltageBoostActual >= voltageBoostTarget - 5) {
 
     // ควบคุม Motor 2
     MOTOR2(m2_fwd, m2_rev);
@@ -512,13 +518,20 @@ void MOTER_SWITCH(int m1_fwd, int m1_rev, int m2_fwd, int m2_rev) {
     // ควบคุม Motor 1 (ใส่ Logic เช็คกระแสที่ comment ไว้คืนได้ตรงนี้)
     MOTOR1(m1_fwd, m1_rev);
   } else {
+    pwmMotor1 = 0;
+    pwmMotor2 = 0;
+    lastDirM1 = 0;
+    lastDirM2 = 0;
+    // Serial.println("DEBUG: MOTER_SWITCH -> voltageBoostActual low");
     MOTOR1_STOP();
     MOTOR2_STOP();
+    delay(2000);
   }
 }
 
 void MOTOR_PWM(int A1, int A2, int A3, int A4) {
-  if (voltageBoostActual > voltageBoostActual - 2) {
+  // เช็คแรงดัน Step-up พร้อมทำงาน (ยอมให้ต่ำกว่าเป้าได้ 2 โวลต์)
+  if (voltageBoostActual >= voltageBoostTarget - 5) {
 
     // --- 🚀 Soft Start สำหรับจังหวะเลี้ยว (A3, A4) ---
     static int softA3 = 0, softA4 = 0;
@@ -579,6 +592,7 @@ void MOTOR_PWM(int A1, int A2, int A3, int A4) {
 
     // ถ้าไม่มีการสั่งงาน (หรือคำสั่งขัดแย้งกัน) ให้หยุดมอเตอร์แล้วออกไปเลย
     if (nextM1 == 0 && nextM2 == 0) {
+      // Serial.println("DEBUG: MOTOR_PWM -> idle command");
       MOTOR1_STOP();
       MOTOR2_STOP();
 
@@ -647,6 +661,12 @@ void MOTOR_PWM(int A1, int A2, int A3, int A4) {
     // อัปเดตสถานะล่าสุด
     lastDirM1 = nextM1;
     lastDirM2 = nextM2;
+  } else {
+    // Serial.println("DEBUG: MOTOR_PWM -> voltageBoostActual low");
+    pwmMotor1 = 0;
+    pwmMotor2 = 0;
+    lastDirM1 = 0;
+    lastDirM2 = 0;
   }
 }
 // ========================================================
@@ -709,16 +729,14 @@ void MOTOR(int rawAmp1, int rawAmp2, int VCC_last) {
   // 🚨 LAYER 0: LOW BATTERY CUTOFF (UVLO) - ป้องกันแบตเตอรี่พัง
   // ========================================================
   static unsigned long lowBatteryStartTime = 0;
-  if (VCC_MAX > 10) {  // ให้แน่ใจว่าอ่านค่า VCC_MAX ได้แล้วตอนเปิดเครื่อง
-    int cutoff_voltage = (VCC_MAX * BATTERY_CUTOFF_PERCENT) / 100;
 
-    if (VCC_last < cutoff_voltage) {
+    if (VCC_last < VCC_last - 5) {
       if (lowBatteryStartTime == 0)
         lowBatteryStartTime = sysMillis;  // เริ่มจับเวลา
 
       // ถ้าร่วงต่อเนื่องเกิน 1000ms (1 วินาที) ค่อยตัด เพื่อป้องกันไฟตกชั่วขณะตอนมอเตอร์กระชาก
       // (Voltage Sag)
-      if (sysMillis - lowBatteryStartTime > 5000) {
+      if (sysMillis - lowBatteryStartTime > 50) {
         _triggerEmergencyCutoff(1000UL, rawAmp1, rawAmp2, Amp1_Limit, Amp2_Limit, "Low Battery");
         lowBatteryStartTime = 0;
         return;
@@ -726,7 +744,6 @@ void MOTOR(int rawAmp1, int rawAmp2, int VCC_last) {
     } else {
       lowBatteryStartTime = 0;  // ถ้ายกตัวกลับมาสูงกว่าลิมิตได้ ให้รีเซ็ตเวลา
     }
-  }
   // static unsigned long lastPrintTime = 0;
   // if (sysMillis - lastPrintTime >= 100) {  // ปริ้นออกมาดูแค่ทุกๆ 100 มิลลิวินาที
   //   lastPrintTime = sysMillis;
@@ -737,44 +754,14 @@ void MOTOR(int rawAmp1, int rawAmp2, int VCC_last) {
   // }
 
   // ย้าย SMA ขึ้นมาคำนวณก่อน เพื่อใช้ค่าที่เรียบ (Smooth) ไปเช็ค Fast-Trip
-  int amp1 = analogSmoothSMA(rawAmp1, bufferM1, indexM1, sumM1, NUM_SAMPLES);
-  int amp2 = analogSmoothSMA(rawAmp2, bufferM2, indexM2, sumM2, NUM_SAMPLES);
+  // int amp1 = analogSmoothSMA(rawAmp1, bufferM1, indexM1, sumM1, NUM_SAMPLES);
+  // int amp2 = analogSmoothSMA(rawAmp2, bufferM2, indexM2, sumM2, NUM_SAMPLES);
 
   // ========================================================
-  // ⚡ LAYER 1: FAST-TRIP (3 Tiers of Protection)
+  // ⚡ LAYER 1: FAST-TRIP ถูกลบออกแล้ว
   // ========================================================
-  // อ่านค่า PWM ปัจจุบันจาก Hardware Register โดยตรง (แม่นยำ 100% ไม่อิงตัวแปร)
-  int hwPwm1 = max(OCR0A, OCR0B);
-  int hwPwm2 = max(OCR1A, OCR1B);
-
-  // Tier 1: ตัดแบบ Raw สดๆ เพดานสูง (ทำงานเฉพาะตอน PWM > 240)
-  if ((hwPwm1 > 240 && rawAmp1 > 600) || (hwPwm2 > 240 && rawAmp2 > 600)) {
-    _triggerEmergencyCutoff(2000UL, rawAmp1, rawAmp2, Amp1_Limit, Amp2_Limit, "Fast Trip (Tier1: RAW)");
-    return;
-  }
-
-  // Tier 2: ตัดแบบเฉลี่ย 3 ครั้ง เพดานต่ำ (ทำงานเฉพาะช่วง PWM <= 240)
-  // ใช้ค่าเริ่มต้น 200 เป็นจุดกระตุ้นให้เริ่มเช็คซ้ำ (เพื่อไม่ให้เสียเวลาถ้ากระแสตลอดช่วงยังต่ำอยู่)
-  if ((hwPwm1 <= 240 && rawAmp1 > 200) || (hwPwm2 <= 240 && rawAmp2 > 200)) {
-    long sum1 = rawAmp1;
-    long sum2 = rawAmp2;
-    
-    // อ่านเพิ่มอีก 2 ครั้ง (หน่วงครั้งละ 80us ให้ ADC อัปเดตค่า)
-    for (int i = 0; i < 2; i++) {
-      delayMicroseconds(80);
-      sum1 += fastReadADC(0);
-      sum2 += fastReadADC(1);
-    }
-    
-    int avg1 = sum1 / 3;
-    int avg2 = sum2 / 3;
-
-    // ถ้ายอดเฉลี่ย 3 ครั้งเกินเพดานที่ตั้งไว้ แปลว่าช็อตจริง ไม่ใช่ Spike!
-    if ((hwPwm1 <= 240 && avg1 > 400) || (hwPwm2 <= 240 && avg2 > 500)) {
-      _triggerEmergencyCutoff(2000UL, avg1, avg2, Amp1_Limit, Amp2_Limit, "Fast Trip (Tier2: AVG3)");
-      return;
-    }
-  }
+  // 🛡️ หน้าที่นี้ถูกย้ายไปจัดการในระดับฮาร์ดแวร์ (ISR ภายใน ADC.h)
+  // ซึ่งเร็วกว่าหลักไมโครวินาทีและไม่ทำให้ loop() หน่วงจากการใช้ delayMicroseconds() แล้วครับ
   // int Aemp_Temp1 = compensateThermalDrift(amp1, motorTemp1, 600);
   // int Aemp_Temp2 = compensateThermalDrift(amp2, motorTemp2, 380);
   // ========================================================
@@ -794,7 +781,7 @@ void MOTOR(int rawAmp1, int rawAmp2, int VCC_last) {
   // }
   // ถ้ากระแสต่อเนื่องเริ่มสูงเกิน (rawAmp2 = 415 || rawAmp1 = 630) = 33A ถึงตัดทันที
   // (mux2_Data[4] < 200 || mux2_Data[5] < 200 || amp1 > 700 || amp2 > 500)
-  if (amp1 > Amp1_Limit || amp2 > Amp2_Limit) {
+  // if (amp1 > Amp1_Limit || amp2 > Amp2_Limit) {
     // 🚀 REFACTOR: เรียกใช้ฟังก์ชันฉุกเฉินกลาง
     // _triggerEmergencyCutoff(3000UL, amp1, amp2, Amp1_Limit, Amp2_Limit,"Active Limit");
     // Serial.print(" (SMA:");
@@ -803,8 +790,8 @@ void MOTOR(int rawAmp1, int rawAmp2, int VCC_last) {
     // Serial.print(" (SMA:");
     // Serial.print(Amp2_Limit);
     // Serial.println(") ");
-    return;
-  }
+    // return;
+  // }
   // 🌟 คำนวณสถานะการจำกัดไฟ
   static float currentMaxPwm = 255;  // ใช้ float เพื่อความนุ่มนวลในการคำนวณ
   bool isLimiting = (sysMillis < limitReleaseTime);

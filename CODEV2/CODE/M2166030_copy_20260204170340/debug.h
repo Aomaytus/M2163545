@@ -110,11 +110,38 @@ void Fan_Status(int a, int b) {
   }
   // ถ้าถึงเวลาแล้ว จดเวลาล่าสุดไว้
   previousMillis = currentMillis;
+
+  // 🔴 Priority 1: อุณหภูมิร้อนเกิน (พัดลมทำงาน + ไฟกระพริบ 2 ครั้ง)
   if ((mux2_Data[4] < 990 || mux2_Data[5] < 990) ) {
-    PORTD |= _BV(PD1);
-    PORTD |= _BV(PD2);
+    PORTD |= _BV(PD1); // พัดลมระบายความร้อน: เปิดค้างไว้ตลอดจนกว่าจะเย็น
+    
+    // ไฟ ERROR (PD2): กระพริบเป็นรหัส 2 ครั้ง (กระพริบ-กระพริบ-หยุดยาว)
+    static byte blinkStepTemp = 0;
+    if (blinkStepTemp == 0 || blinkStepTemp == 2) {
+      PORTD |= _BV(PD2); // ติดไฟ
+    } else {
+      PORTD &= ~_BV(PD2); // ดับไฟ
+    }
+    blinkStepTemp++;
+    if (blinkStepTemp >= 6) blinkStepTemp = 0; // รีเซ็ตวงรอบ
+
+  // 🟡 Priority 2: IGBTC ปั๊มไฟไม่ขึ้น (ไฟกระพริบ 3 ครั้ง)
+  } else if ((TCCR2A & _BV(COM2B1)) && (voltageBoostActual < voltageBoostTarget - 2)) {
+    PORTD &= ~_BV(PD1); // พัดลมปิด
+    
+    // ไฟ ERROR (PD2): กระพริบเป็นรหัส 3 ครั้ง (ติด-ดับ-ติด-ดับ-ติด-ดับ-หยุดยาว)
+    static byte blinkStepIGBT = 0;
+    if (blinkStepIGBT == 0 || blinkStepIGBT == 2 || blinkStepIGBT == 4) {
+      PORTD |= _BV(PD2); // ติดไฟ
+    } else {
+      PORTD &= ~_BV(PD2); // ดับไฟ
+    }
+    blinkStepIGBT++;
+    if (blinkStepIGBT >= 8) blinkStepIGBT = 0; // รีเซ็ตวงรอบ (8 step)
+
+  // 🟢 ปกติไม่มีอะไรพัง
   } else {
-    PORTD &= ~_BV(PD2);
-    PORTD &= ~_BV(PD1);
+    PORTD &= ~_BV(PD2); // ดับไฟ ERROR
+    PORTD &= ~_BV(PD1); // ดับพัดลม
   }
 }

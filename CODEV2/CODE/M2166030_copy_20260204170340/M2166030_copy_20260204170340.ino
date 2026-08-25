@@ -142,12 +142,23 @@ void setup() {
   pinMode(PIN_M1_PWM_R, OUTPUT);
   pinMode(PIN_M1_EN_R, OUTPUT);
   pinMode(PIN_M1_EN_L, OUTPUT);
+  digitalWrite(PIN_M1_PWM_L, LOW);
+  digitalWrite(PIN_M1_PWM_R, LOW);
+  digitalWrite(PIN_M1_EN_R, LOW);
+  digitalWrite(PIN_M1_EN_L, LOW);
 
   // Motor 2 (Driver A/B)
   pinMode(PIN_M2_PWM_R, OUTPUT);
   pinMode(PIN_M2_PWM_L, OUTPUT);
   pinMode(PIN_M2_EN_R, OUTPUT);
   pinMode(PIN_M2_EN_L, OUTPUT);
+  digitalWrite(PIN_M2_PWM_R, LOW);
+  digitalWrite(PIN_M2_PWM_L, LOW);
+  digitalWrite(PIN_M2_EN_R, LOW);
+  digitalWrite(PIN_M2_EN_L, LOW);
+  
+  delay(2000); // ต้องใช้ 8000 เพราะ Timer0 เร็วขึ้น 8 เท่า (8000/8 = หน่วงจริง 1 วินาที)
+  // หากเกิดการช็อตแล้วกลับมาทำงาน มันจะต้องรอ 1 วินาทีตรงนี้เพื่อเป็นการยืนยันว่าบอร์ดรีเซ็ตตัวเอง
 
   // ==========================================================
   // ==========================================================
@@ -204,7 +215,12 @@ void setup() {
   MOTOR1_STOP();
   MOTOR2_STOP();
   PORTD &= ~_BV(PD1);  // digitalWrite(Fan, 0); ปิดพัดลมด้วย Direct Port เร็วกว่า 60 เท่า
-
+pwmMotor1 = 0;
+          pwmMotor2 = 0;
+          rcCommand1 = 0;
+          rcCommand2 = 0;
+          rcCommand3 = 0;
+          rcCommand4 = 0;
   // 🛡️ เริ่มต้นระบบ Watchdog Timer (ตั้งเวลาตัดจบที่ 2 วินาที)
   // หากลูปหลักไม่เรียก wdt_reset() ภายใน 2 วินาที บอร์ดจะถูกฮาร์ดแวร์รีเซ็ตทันที
   wdt_enable(WDTO_2S);
@@ -212,11 +228,46 @@ void setup() {
 
 
 
+extern volatile bool is_hardware_fault; // ดึงมาจาก ADC.h
+
 void loop() {
   // 🕒 อัปเดตเวลาส่วนกลางรอบเดียว เพื่อลดภาระการเรียก millis() ซ้ำซ้อน
   // หาร 8 เพื่อชดเชยเวลาที่เดินเร็วขึ้นจากการปรับ Prescaler ของ Timer 0
   sysMillis = millis() / 8;
   // sysMillis = millis() ;
+
+  // 🚨 ตรวจสอบสถานะช็อตฉุกเฉิน (Auto-Recovery / Hiccup Mode) 🚨
+  // ถ้าโดน ISR สั่งตัดมา ตัวแปรนี้จะเป็น true เราจะแช่แข็งระบบไว้ชั่วคราว
+  static unsigned long faultStartTime = 0;
+  if (is_hardware_fault) {
+      if (faultStartTime == 0) {
+          faultStartTime = sysMillis; // บันทึกเวลาเริ่มต้นที่เกิดการช็อต
+          // Serial.println("DEBUG: loop() -> is_hardware_fault detected (PWM Cut by ISR)");
+      }
+      
+      // กระพริบไฟ ERROR รัวๆ เพื่อเตือนผู้ใช้ 
+      
+      // หยุดพัก 2 วินาที (sysMillis ตอนนี้คือมิลลิวินาทีของจริงแล้ว 1 วิ = 1000, 2 วิ = 2000)
+      if (sysMillis - faultStartTime > 2000) { 
+          is_hardware_fault = false; // เคลียร์สถานะ ลองเริ่มใหม่!
+          faultStartTime = 0;
+          digitalWrite(ERROR, HIGH); // ดับไฟ ERROR
+          
+          // 🔥 สำคัญ: ดึงตัวแปรควบคุมความเร็วกลับเป็น 0 
+          // เพื่อบังคับให้ฟังก์ชัน MOTOR() เริ่มต้นใหม่จาก 0 และเข้าสู่โหมด Soft Start (ค่อยๆ ไต่ระดับ)
+          // Serial.println("DEBUG: loop() -> Auto-Recovery PWM Reset");
+          pwmMotor1 = 0;
+          pwmMotor2 = 0;
+          rcCommand1 = 0;
+          rcCommand2 = 0;
+          rcCommand3 = 0;
+          rcCommand4 = 0;
+      } else {
+          wdt_reset(); // เตะ Watchdog ไม่ให้รีเซ็ตตัวเอง 
+          return; // 🛑 เด้งออกจาก loop() ทันที! รอจนกว่าจะครบ 2 วินาที
+      }
+  }
+
   // ⚡ NORMAL MODE: อ่านค่าจริงจาก Sensor
   int currentM1 = fastReadADC(0);  // อ่านกระแสมอเตอร์ 1 (A0)
   int currentM2 = fastReadADC(1);  // อ่านกระแสมอเตอร์ 2 (A1)
@@ -259,7 +310,6 @@ void loop() {
 
     isVCCSet = true;  // ล็อคไว้ไม่ให้กลับมาทำอีก
   }
-
   // 🛡️ เตะสุนัขเฝ้าบ้าน (Reset Watchdog Timer)
   // ยืนยันว่าโปรแกรมยังทำงานปกติ ไม่ได้ค้างจากไฟกระชากหรือบั๊ก
   wdt_reset();
